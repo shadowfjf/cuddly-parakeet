@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة فرز المياه الملونة</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 15px;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+
+        .bottle {
+            width: 80px;
+            height: 200px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .bottle:hover {
+            transform: translateY(-5px);
+        }
+
+        .bottle.selected {
+            transform: translateY(-10px) scale(1.05);
+        }
+
+        .bottle-body {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(to bottom, 
+                rgba(255,255,255,0.3) 0%, 
+                rgba(255,255,255,0.1) 50%, 
+                rgba(255,255,255,0.2) 100%);
+            border: 3px solid rgba(255,255,255,0.6);
+            border-radius: 0 0 30px 30px;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+
+        .bottle-neck {
+            width: 30px;
+            height: 25px;
+            background: linear-gradient(to bottom, 
+                rgba(255,255,255,0.4) 0%, 
+                rgba(255,255,255,0.2) 100%);
+            border: 2px solid rgba(255,255,255,0.6);
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            margin: 0 auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .water-layer {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            transition: all 0.5s ease;
+            border-radius: 0 0 27px 27px;
+        }
+
+        .water-layer:not(:last-child) {
+            border-radius: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 4px 15px rgba(78,205,196,0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+            box-shadow: 0 4px 15px rgba(46,204,113,0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .message.success {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+            box-shadow: 0 4px 15px rgba(46,204,113,0.4);
+        }
+
+        .message.error {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+            box-shadow: 0 4px 15px rgba(231,76,60,0.4);
+        }
+
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 1; }
+        }
+
+        @keyframes pour {
+            0% { transform: scaleY(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: scaleY(1); opacity: 0.8; }
+        }
+
+        .pouring {
+            animation: pour 0.5s ease-in-out;
+        }
+
+        @media (max-width: 600px) {
+            .title { font-size: 2rem; }
+            .game-container { grid-template-columns: repeat(4, 1fr); }
+            .bottle { width: 70px; height: 180px; }
+            .bottle-body { height: 160px; }
+            .game-info { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">🍶 لعبة فرز المياه الملونة 🍶</h1>
+        <div class="game-info">
+            <div>المستوى: <span id="level">1</span></div>
+            <div>الحركات: <span id="moves">0</span></div>
+            <div>الوقت: <span id="time">00:00</span></div>
+        </div>
+    </div>
+
+    <div class="game-container" id="gameContainer"></div>
+
+    <div class="controls">
+        <button class="btn btn-primary" onclick="newGame()">لعبة جديدة</button>
+        <button class="btn btn-secondary" onclick="undoMove()">تراجع</button>
+        <button class="btn btn-success" onclick="addBottle()">إضافة زجاجة</button>
+    </div>
+
+    <div id="message" class="message" style="display: none;"></div>
+
+    <script>
+        class WaterSortGame {
+            constructor() {
+                this.bottles = [];
+                this.selectedBottle = null;
+                this.level = 1;
+                this.moves = 0;
+                this.gameHistory = [];
+                this.colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9'];
+                this.startTime = Date.now();
+                this.timer = null;
+                this.init();
+            }
+
+            init() {
+                this.startTimer();
+                this.generateLevel(this.level);
+                this.render();
+            }
+
+            startTimer() {
+                this.timer = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                    const seconds = (elapsed % 60).toString().padStart(2, '0');
+                    document.getElementById('time').textContent = `${minutes}:${seconds}`;
+                }, 1000);
+            }
+
+            generateLevel(level) {
+                this.bottles = [];
+                const numColors = Math.min(3 + level, 8);
+                const numBottles = numColors + 2;
+                
+                // إنشاء الألوان للمستوى
+                const levelColors = this.colors.slice(0, numColors);
+                
+                // إنشاء طبقات الألوان
+                const colorLayers = [];
+                levelColors.forEach(color => {
+                    for(let i = 0; i < 4; i++) {
+                        colorLayers.push(color);
+                    }
+                });
+
+                // خلط الألوان
+                for(let i = colorLayers.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [colorLayers[i], colorLayers[j]] = [colorLayers[j], colorLayers[i]];
+                }
+
+                // توزيع الألوان على الزجاجات
+                for(let i = 0; i < numColors; i++) {
+                    this.bottles.push(colorLayers.slice(i * 4, (i + 1) * 4));
+                }
+
+                // إضافة زجاجات فارغة
+                for(let i = 0; i < 2; i++) {
+                    this.bottles.push([]);
+                }
+
+                this.saveState();
+            }
+
+            render() {
+                const container = document.getElementById('gameContainer');
+                container.innerHTML = '';
+
+                this.bottles.forEach((bottle, index) => {
+                    const bottleElement = this.createBottleElement(bottle, index);
+                    container.appendChild(bottleElement);
+                });
+
+                document.getElementById('level').textContent = this.level;
+                document.getElementById('moves').textContent = this.moves;
+            }
+
+            createBottleElement(bottle, index) {
+                const bottleDiv = document.createElement('div');
+                bottleDiv.className = 'bottle';
+                bottleDiv.onclick = () => this.selectBottle(index);
+
+                const neck = document.createElement('div');
+                neck.className = 'bottle-neck';
+
+                const body = document.createElement('div');
+                body.className = 'bottle-body';
+
+                // إضافة طبقات المياه
+                const layerHeight = 160 / 4; // ارتفاع كل طبقة
+                bottle.forEach((color, layerIndex) => {
+                    const layer = document.createElement('div');
+                    layer.className = 'water-layer';
+                    layer.style.backgroundColor = color;
+                    layer.style.height = `${layerHeight}px`;
+                    layer.style.bottom = `${layerIndex * layerHeight}px`;
+                    
+                    // إضافة تأثير لمعان
+                    layer.style.background = `linear-gradient(45deg, ${color}, ${this.lightenColor(color, 20)})`;
+                    layer.style.boxShadow = `inset 0 0 10px rgba(255,255,255,0.3)`;
+                    
+                    body.appendChild(layer);
+                });
+
+                // إضافة جسيمات عائمة للزجاجات غير الفارغة
+                if(bottle.length > 0) {
+                    for(let i = 0; i < 3; i++) {
+                        setTimeout(() => {
+                            const particle = document.createElement('div');
+                            particle.className = 'particle';
+                            particle.style.backgroundColor = bottle[bottle.length - 1];
+                            particle.style.left = Math.random() * 60 + 10 + 'px';
+                            particle.style.top = Math.random() * 40 + 20 + 'px';
+                            particle.style.animationDelay = Math.random() * 2 + 's';
+                            body.appendChild(particle);
+                            
+                            setTimeout(() => particle.remove(), 2000);
+                        }, i * 500);
+                    }
+                }
+
+                bottleDiv.appendChild(neck);
+                bottleDiv.appendChild(body);
+
+                return bottleDiv;
+            }
+
+            lightenColor(color, percent) {
+                const num = parseInt(color.replace("#", ""), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+            }
+
+            selectBottle(index) {
+                if(this.selectedBottle === null) {
+                    if(this.bottles[index].length > 0) {
+                        this.selectedBottle = index;
+                        document.querySelectorAll('.bottle')[index].classList.add('selected');
+                    }
+                } else if(this.selectedBottle === index) {
+                    // إلغاء التحديد
+                    this.selectedBottle = null;
+                    document.querySelectorAll('.bottle')[index].classList.remove('selected');
+                } else {
+                    // محاولة نقل الماء
+                    if(this.canPour(this.selectedBottle, index)) {
+                        this.pourWater(this.selectedBottle, index);
+                        this.moves++;
+                        this.checkWin();
+                    } else {
+                        this.showMessage('لا يمكن نقل الماء هنا!', 'error');
+                    }
+                    
+                    document.querySelectorAll('.bottle')[this.selectedBottle].classList.remove('selected');
+                    this.selectedBottle = null;
+                }
+            }
+
+            canPour(fromIndex, toIndex) {
+                const fromBottle = this.bottles[fromIndex];
+                const toBottle = this.bottles[toIndex];
+
+                if(fromBottle.length === 0) return false;
+                if(toBottle.length >= 4) return false;
+                if(toBottle.length > 0 && fromBottle[fromBottle.length - 1] !== toBottle[toBottle.length - 1]) return false;
+
+                return true;
+            }
+
+            pourWater(fromIndex, toIndex) {
+                this.saveState();
+                
+                const fromBottle = this.bottles[fromIndex];
+                const toBottle = this.bottles[toIndex];
+                const color = fromBottle[fromBottle.length - 1];
+
+                // نقل كل الطبقات من نفس اللون
+                while(fromBottle.length > 0 && fromBottle[fromBottle.length - 1] === color && toBottle.length < 4) {
+                    const movedColor = fromBottle.pop();
+                    toBottle.push(movedColor);
+                }
+
+                // تأثير الصب
+                const toBottleElement = document.querySelectorAll('.bottle')[toIndex];
+                const lastLayer = toBottleElement.querySelector('.bottle-body').lastElementChild;
+                if(lastLayer) {
+                    lastLayer.classList.add('pouring');
+                }
+
+                this.render();
+            }
+
+            saveState() {
+                this.gameHistory.push({
+                    bottles: JSON.parse(JSON.stringify(this.bottles)),
+                    moves: this.moves
+                });
+            }
+
+            undoMove() {
+                if(this.gameHistory.length > 1) {
+                    this.gameHistory.pop(); // إزالة الحالة الحالية
+                    const previousState = this.gameHistory[this.gameHistory.length - 1];
+                    this.bottles = JSON.parse(JSON.stringify(previousState.bottles));
+                    this.moves = previousState.moves;
+                    this.selectedBottle = null;
+                    this.render();
+                }
+            }
+
+            addBottle() {
+                if(this.bottles.length < 10) {
+                    this.bottles.push([]);
+                    this.render();
+                }
+            }
+
+            checkWin() {
+                const isWin = this.bottles.every(bottle => {
+                    if(bottle.length === 0) return true;
+                    if(bottle.length !== 4) return false;
+                    return bottle.every(color => color === bottle[0]);
+                });
+
+                if(isWin) {
+                    clearInterval(this.timer);
+                    this.showMessage(`🎉 مبروك! أكملت المستوى ${this.level}! 🎉`, 'success');
+                    
+                    setTimeout(() => {
+                        this.level++;
+                        this.moves = 0;
+                        this.gameHistory = [];
+                        this.startTime = Date.now();
+                        this.startTimer();
+                        this.generateLevel(this.level);
+                        this.render();
+                        this.hideMessage();
+                    }, 2000);
+                }
+            }
+
+            showMessage(text, type) {
+                const messageEl = document.getElementById('message');
+                messageEl.textContent = text;
+                messageEl.className = `message ${type}`;
+                messageEl.style.display = 'block';
+                
+                if(type === 'error') {
+                    setTimeout(() => this.hideMessage(), 2000);
+                }
+            }
+
+            hideMessage() {
+                document.getElementById('message').style.display = 'none';
+            }
+
+            newGame() {
+                clearInterval(this.timer);
+                this.level = 1;
+                this.moves = 0;
+                this.selectedBottle = null;
+                this.gameHistory = [];
+                this.startTime = Date.now();
+                this.hideMessage();
+                this.init();
+            }
+        }
+
+        let game;
+
+        function newGame() {
+            game = new WaterSortGame();
+        }
+
+        function undoMove() {
+            game.undoMove();
+        }
+
+        function addBottle() {
+            game.addBottle();
+        }
+
+        // بدء اللعبة
+        window.onload = () => {
+            game = new WaterSortGame();
+        };
+    </script>
+</body>
+</html>
